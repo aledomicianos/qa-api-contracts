@@ -1,0 +1,28 @@
+name: API contract tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 10 * * 1-5'
+
+jobs:
+  newman:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g newman newman-reporter-htmlextra
+      - run: |
+          newman run postman/jsonplaceholder.postman_collection.json \
+            -e postman/local.postman_environment.json \
+            -r cli,htmlextra --reporter-htmlextra-export reports/report.html
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: newman-report
+          path: reports/
